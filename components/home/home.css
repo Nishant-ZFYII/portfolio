@@ -176,7 +176,7 @@
 .gk .hm-path b { font-weight: 600; }
 .gk .hm-path span { display: block; font-size: 0.98rem; line-height: 1.5; color: #aab4bc; }
 .gk .hm-two { margin-top: 1.8rem; display: flex; flex-wrap: wrap; gap: 0.7rem; }
-.gk .hm-two .hm-btn { background: transparent; border-color: var(--gk-line-2); }
+.gk .hm-two .hm-btn:not([data-fill]) { background: transparent; border-color: var(--gk-line-2); }
 .gk .hm-two .hm-btn:hover { border-color: var(--gk-lime); }
 @media (max-width: 860px) {
   .gk .hm-about { grid-template-columns: minmax(0, 1fr); }

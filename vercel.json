@@ -1,4 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": "nextjs"
+  "framework": "nextjs",
+  "redirects": [
+    { "source": "/Nishant-Pushparaju-Resume.pdf", "destination": "/Pushparaju_Nishant_Resume.pdf", "permanent": false }
+  ]
 }

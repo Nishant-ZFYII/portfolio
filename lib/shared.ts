@@ -15,8 +15,6 @@ export const siteConfig = {
   huggingface: 'https://huggingface.co/ASASLab',
   huggingfacePersonal:
     'https://huggingface.co/collections/NishantPushparaju/bootstrap-perception-monocular-depth-models',
-  openvinoPrs:
-    'https://github.com/openvinotoolkit/openvino/pulls?q=is%3Apr+author%3ANishant-ZFYII',
   url: 'https://nishantpushparaju.dev',
   resume: '/Pushparaju_Nishant_Resume.pdf',
 };

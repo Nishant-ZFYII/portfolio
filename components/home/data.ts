@@ -295,7 +295,7 @@ export const SKILLS: Skill[] = [
 export const ABOUT = [
   'I am a robotics engineer working on perception and autonomy, currently at Aeva in Mountain View, California, where I am a LiDAR Characterization & Perception Engineer.',
   'Before that I led the robotics work at ASAS Labs, NYU. We brought a full-size go-kart from its first motor command to autonomous driving outdoors, and mapped the Hudson River esplanade in 3D with the same sensors.',
-  'My research on depth perception under sensor failure was published at IEEE CASE 2026, with me as first author. I hold an MS in Mechatronics, Robotics and Automation Engineering from NYU Tandon, and I contribute to Intel’s OpenVINO.',
+  'My research on depth perception under sensor failure was published at IEEE CASE 2026, with me as first author. I hold an MS in Mechatronics, Robotics and Automation Engineering from NYU Tandon, and I contribute to Autoware, ROS 2 and Intel’s OpenVINO.',
   'I do my best work where sensors, software and hardware meet, on machines that have to perform outside the lab.',
 ];
 export const PATH: { when: string; who: string; what: string }[] = [
