@@ -18,5 +18,5 @@ export const siteConfig = {
   openvinoPrs:
     'https://github.com/openvinotoolkit/openvino/pulls?q=is%3Apr+author%3ANishant-ZFYII',
   url: 'https://nishantpushparaju.dev',
-  resume: '/Nishant-Pushparaju-Resume.pdf',
+  resume: '/Pushparaju_Nishant_Resume.pdf',
 };
