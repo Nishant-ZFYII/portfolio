@@ -87,7 +87,7 @@ export const PROJECTS: Project[] = [
     nums: [
       { v: '0.7 mi', l: 'Of riverfront, mapped in one pass' },
       { v: '72.7 M', l: 'LiDAR points, colored from the camera' },
-      { v: '56.4 M', l: 'Gaussians in the final model' },
+      { v: '12 ft', l: 'Map drift from GPS at the end of the route, down from 5,095 ft' },
     ],
     tools: ['LIO-SAM', 'gsplat', 'CUDA', 'GNSS/INS', 'Potree'],
   },
@@ -214,7 +214,7 @@ export const SKILLS: Skill[] = [
     line: 'Maps that a robot can localize in and a person can walk through.',
     work: [
       { href: RIVER, stem: K('fly'), t: 'Hudson River map', d: 'Joined LiDAR, inertial and GPS data into one consistent map of 0.7 miles.' },
-      { href: RIVER, stem: K('splat'), t: 'Gaussian splatting', d: 'Trained 56.4 million Gaussians over 19 sections and put them in a browser.' },
+      { href: RIVER, stem: K('splat'), t: 'Gaussian splatting', d: 'Turned the whole route into a photorealistic 3D scene that opens in a browser.' },
       { href: KART, stem: K('map'), t: 'Autonomous go-kart', d: 'Built the LiDAR map and the lanes that the kart localizes and drives in.' },
       { href: TERRA, stem: K('graph'), t: 'Off-road perception', d: 'Wrote a pose-graph solver with Levenberg-Marquardt on SO(3) in C++.' },
     ],
