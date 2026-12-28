@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowDown, ArrowRight, ArrowUpRight, Menu, X } from 'lucide-react';
+import { siteConfig } from '@/lib/shared';
 import type { Project, Skill } from './data';
 
 /** Sticky bar: the name, the parts of the site, and the two ways to reach him. `at` is '/' on every page but the first. */
@@ -26,11 +27,18 @@ export function HomeBar({ mail, linkedin, at = '' }: { mail: string; linkedin: s
         ))}
         <Link href="/work/papers">Papers</Link>
         <Link href="/work/timeline">Timeline</Link>
+        <a className="hm-menu-only" href={siteConfig.resume} target="_blank" rel="noreferrer">
+          Résumé
+        </a>
         <a className="hm-menu-only" href={linkedin} target="_blank" rel="noreferrer">
           LinkedIn
         </a>
       </nav>
       <div className="hm-bar-go">
+        <a className="hm-pill" href={siteConfig.resume} target="_blank" rel="noreferrer">
+          Résumé
+          <ArrowUpRight size={14} />
+        </a>
         <a className="hm-pill" href={linkedin} target="_blank" rel="noreferrer">
           LinkedIn
           <ArrowUpRight size={14} />
