@@ -1,0 +1,14 @@
+{
+  "title": "ASAS Autonomous Go-Kart",
+  "icon": "Car",
+  "defaultOpen": true,
+  "pages": [
+    "index",
+    "drive-by-wire",
+    "mapping-and-sensors",
+    "autoware-and-control",
+    "perception",
+    "field-day",
+    "timeline-and-status"
+  ]
+}

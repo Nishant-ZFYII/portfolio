@@ -1,0 +1,67 @@
+---
+title: Perception and tracking
+description: I built the part of the kart that sees what is in the way, wrote its object tracker, and tuned it until the kart stopped for a person.
+icon: Eye
+---
+
+On its first autonomous drive the kart knew where it was and where to go, but it could not detect obstacles. The person with the gamepad had to watch for those. I added perception: the kart now finds objects in the LiDAR data, follows them, and stops when one is in its way.
+
+<Skills list="LiDAR perception, Multi-object tracking, Kalman filter, Camera-LiDAR calibration, ICP, Autoware Universe, ROS 2, Python, Replay testing" />
+
+## From points to objects
+
+Each LiDAR scan is a cloud of points with no meaning attached. The software drops the points that belong to the kart itself and to the ground, groups what is left into objects, draws an outline around each, follows it from scan to scan and predicts where it is going next.
+
+<Diagram id="perception" />
+
+Most of these steps are components of Autoware, the open-source self-driving software the kart runs. I chose them, connected them and set them up for this kart, and I wrote the step that keeps track of who is who.
+
+It is all geometry, with no trained model. That was a choice: it runs on a small computer next to everything else, and it stops for things nobody trained it on. The price is that it treats a chair and a person alike, which is enough for stopping.
+
+<DeepClip stem="d-perception" caption="One recording from 29 November, a step at a time. The white block is the kart. The grouping step was recomputed afterwards with the kart's settings." />
+
+## Testing it before driving it
+
+I ran the whole chain in the lab before I let it near the plaza. I had found a setting that would have turned the LiDAR data back to front without any warning. To check the direction, I placed a virtual box 12 m ahead and made sure it showed up in front, then flipped the setting on purpose to see if my test would notice. It did. Lab testing caught six bugs in all.
+
+The next day, 27 October, the kart drove with perception running.
+
+<Result value="63.6 m">
+from A to B with obstacle detection live. It picked up a chair 8.5 m ahead.
+</Result>
+
+## Keeping track of who is who
+
+In the recordings from November, one person walking past could become a new object on almost every scan. Over 98 seconds the software handed out 1,850 identities, most of them to clutter in the distance. If the kart cannot tell that this is still the same person, it cannot judge where they are heading.
+
+I tried four rounds of tuning and they barely helped. The objects were vanishing for one or two scans at a time, and the tracker gave up on them each time. So I wrote my own tracking step, based on a well-known method called SORT: a Kalman filter predicts where each object should be, and each new detection goes to the closest prediction.
+
+- **It matches by distance.** SORT normally compares how much two boxes overlap. These outlines change shape on every scan, so overlap was unreliable.
+- **It holds on through short gaps.** An object can disappear for up to 20 scans, a little under two seconds, and come back as the same one.
+- **It only corrects identities.** It sits between Autoware's tracker and the planner and never invents an object. If it fails, the original data passes straight through.
+
+<DeepClip stem="d-track-compare" caption="A person standing about 2 m ahead, at half speed. Left: the software as it ran on 29 November. Right: the same recording replayed through the December version, which keeps hold of the person throughout." />
+
+<Result value="57% → 100%">
+of the time, the kart had hold of the person standing in front of it.
+</Result>
+
+That is the whole December version against November's. My tracker's own part is the identities: the objects in the kart's path had 18 between them in November, 8 after the other changes, and 2 once my tracker was added.
+
+I tested it by replaying a run from the November field day, which saved going back outside for every change. On 10 December it ran on the kart, where a person walking up kept one identity the whole way.
+
+## Lining up the camera and the LiDAR
+
+To draw LiDAR boxes on a camera picture you need to know exactly where the two sensors sit relative to each other. Nobody had measured it. I calibrated them in the lab by fitting the depth camera's 3D view of the room onto the LiDAR's, a method called ICP. The two views now line up to within about 14 mm. The boxes in the 10 December videos are placed with it. The 29 November video was drawn with an earlier, rougher fit.
+
+## Stopping for a person
+
+In November the kart stopped for people at a distance and then let go when they came close. I counted objects at every stage of the chain. The people were reaching the planner, and the planner was ignoring them once they were close, because its stopping distances were set for a full-size car.
+
+I changed them to suit a kart. On the night of 10 December, at a walking pace of 1 m/s, a person walked into its lane and the kart stopped 1.5 m short of them. Another person stepped in much closer. The kart halted for them too, but it rolled up to their feet first, because my code was asking for the lightest braking. I have since corrected the braking, and stopping for someone who steps in that close is the next thing to test on the kart.
+
+<DeepClip stem="c9-stop" caption="10 December, from the kart's own camera. The path turns red and the kart holds its stop. Boxes and text were drawn on afterwards, and faces are blurred." />
+
+## What I would do next
+
+I would measure the stopping distance properly, at several speeds, with a soft dummy standing in for the person. Then I would go back to the camera, so the kart knows what an object is as well as where. My first try at combining it with the LiDAR made the tracking worse, so I left it off.

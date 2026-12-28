@@ -1,0 +1,66 @@
+---
+title: Localization, planning and control
+description: I got Autoware to find the kart on a map, plan a path and drive it, and took it from a replayed recording to the first autonomous drive.
+icon: Route
+---
+
+Autoware is open-source software for full-size self-driving cars. My job was to make it work on a go-kart with one small computer. It has to know where the kart is, plan a path to a goal, and steer along that path, and none of the three worked when I started.
+
+<Skills list="Autoware Universe, ROS 2, NDT scan matching, Sensor fusion, Lanelet2, Model-predictive control, Python, Log analysis, Jetson AGX Orin" />
+
+<Diagram id="localization" />
+
+## Knowing where the kart is
+
+The kart finds its position by lining up each LiDAR scan with a 3D map, using a method called NDT. When I first ran this on a recorded drive, the software rejected nine scans out of ten.
+
+The LiDAR is mounted facing backwards, and the speed reading had no direction in it. Whenever the kart moved forwards, the position filter thought it was going the other way, and each new scan was compared with the wrong part of the map. I gave the speed a sign from the kart's heading and ran the same recording again.
+
+<DeepClip stem="d-loc-compare" caption="The same drive, before and after the fix, at double speed. Red scans were rejected and lime ones accepted. On the left the estimated position drifts the wrong way. An offline re-run of the drive the map was made from." />
+
+<Result value="89% → 0%">
+of scans rejected on the same 45 seconds of driving: 700 of 783 before the fix, none after.
+</Result>
+
+Moving from a recording to the real kart brought up five more faults, and none of them raised an error. I worked through them one at a time, and on 15 September the kart was reporting its position live, 50 times a second.
+
+The kart keeps moving while the LiDAR is still sweeping, which smears the scan. I correct every scan for it, using the LiDAR's own motion sensor to measure how the kart rotated during the sweep. The correction is large in turns and small on straights.
+
+<DeepClip stem="d-localization" caption="27 October, on the plaza. The map is grey and the live scan is lime, typically within 6 to 8 cm of each other. The white line is where the kart has been." />
+
+## Turning a goal into a path
+
+For two weeks Autoware would accept a goal, report success, and then produce no path to follow. I traced it to two signals that Autoware waits for. Both had disappeared when we switched off parts of the system we did not need. Along the way I found a bug in my own code that would have kept every command from reaching the microcontroller.
+
+Getting a path also depends on picking a goal the software will accept. It has to be on a lane and point roughly the same way as the lane, and Autoware does not say so when it isn't. I wrote a small tool that checks a goal before a run and says what is wrong with it. We used it in the field from then on.
+
+## The first drive from A to B
+
+On 2 October the kart drove 58 metres across the plaza with nobody touching the controls.
+
+Everything ran on one Jetson AGX Orin, an embedded computer that fits in a box on the back of the kart. It was a tight fit. With the LiDAR, Autoware and the processing all running, the 3D display kept crashing, so I dropped the display and drove the whole system from a terminal. The first attempt never switched to autonomous, because that takes two separate commands from a terminal and the documentation did not say so. On the second attempt the throttle stalled. The third went all the way.
+
+<ClipRow>
+  <DeepClip stem="c5-run" caption="2 October. Nobody in the seat." />
+  <DeepClip stem="c5-hands" caption="The gamepad is there to take over. Nobody is touching the sticks." />
+</ClipRow>
+
+<DeepClip stem="d-control" caption="The same run in data. White is what was planned or asked for, and lime is what the kart did." />
+
+<Result value="0.26 m">
+typical distance between the path the kart planned and the path it drove.
+</Result>
+
+The steering followed its commands closely. The speed did not: the kart was asked for up to 1.9 m/s and reached 1.1. The conversion from speed to throttle voltage was too optimistic, and I [replaced it](/work/asas-labs/autonomous-gokart/drive-by-wire) after the November field day.
+
+After that day, driving from A to B became my standard test in the field, and the kart finished it almost ten more times. I did not record most of those runs, because by then it was the part I could count on.
+
+## Matching the controller to the kart
+
+Autoware steers with a model-predictive controller, which plans the steering a short way ahead using a model of the vehicle. The model still belonged to a car: it assumed the wheels could turn at 40 to 60 degrees a second. On one run in December the kart started well off the centre of its lane and weaved from side to side until I stopped it.
+
+I measured the steering from that recording, and it turns at about 10 degrees a second. The controller had been asking for turns the kart could not make in time. A simple model of the steering confirmed it: with the measured limit it follows the recorded wheel angle to 0.7 degrees, and with the car's limit it is 7.7 degrees off. I set the controller to the measured value and drove with it the same evening. The steering commands were calmer: the fastest one fell from 22 degrees a second to 10, which the steering can follow. That drive was also slower, and starting off the centre of the lane again is the test still to do.
+
+## What I would do next
+
+I would weigh the kart and retune the controller for it, because most of its settings still belong to a car. Then I would measure how accurately the kart knows its position, using a reference outside its own map.

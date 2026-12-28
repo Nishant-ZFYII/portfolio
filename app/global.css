@@ -1,0 +1,123 @@
+@import 'tailwindcss';
+@import 'fumadocs-ui/css/neutral.css';
+@import 'fumadocs-ui/css/preset.css';
+
+@theme inline {
+  --font-sans: var(--font-sans-body), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-display), var(--font-sans-body), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono-code), ui-monospace, 'SF Mono', Menlo, monospace;
+}
+
+:root {
+  --color-fd-background: #f6fbff;
+  --color-fd-foreground: #051226;
+  --color-fd-card: #ffffff;
+  --color-fd-card-foreground: #051226;
+  --color-fd-muted: #ecf5fc;
+  --color-fd-muted-foreground: #475569;
+  --color-fd-secondary: #e5f3fc;
+  --color-fd-secondary-foreground: #001e88;
+  --color-fd-accent: #d6eefc;
+  --color-fd-accent-foreground: #051226;
+  --color-fd-border: rgba(0, 115, 177, 0.16);
+  --color-fd-primary: #0073b1;
+  --color-fd-primary-foreground: #ffffff;
+  --color-fd-ring: #008ed0;
+}
+
+/* Dark mode: SchemeColor Light-to-Dark Blue (#00BAE4 -> #008ED0 -> #0073B1 -> #00429E -> #001E88 -> #001055) fading into black */
+.dark {
+  --color-fd-background: #02050c;
+  --color-fd-foreground: #f2f8ff;
+  --color-fd-card: rgba(5, 13, 30, 0.74);
+  --color-fd-card-foreground: #f2f8ff;
+  --color-fd-muted: rgba(5, 13, 30, 0.70);
+  --color-fd-muted-foreground: #a5bdd6;
+  --color-fd-popover: #050d1e;
+  --color-fd-secondary: rgba(0, 115, 177, 0.16);
+  --color-fd-secondary-foreground: #e2f1fc;
+  --color-fd-accent: rgba(0, 142, 208, 0.22);
+  --color-fd-accent-foreground: #f8fbff;
+  --color-fd-border: rgba(0, 186, 228, 0.20);
+  --color-fd-primary: #00bae4;
+  --color-fd-primary-foreground: #020a18;
+  --color-fd-ring: #008ed0;
+}
+
+.dark body {
+  background-color: #000000;
+  background-image:
+    radial-gradient(
+      ellipse 100% 45% at 50% -10%,
+      rgba(0, 186, 228, 0.42) 0%,
+      rgba(0, 142, 208, 0.26) 34%,
+      rgba(0, 66, 158, 0.12) 62%,
+      transparent 82%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(0, 186, 228, 0.34) 0%,
+      rgba(0, 142, 208, 0.30) 10%,
+      rgba(0, 115, 177, 0.26) 20%,
+      rgba(0, 66, 158, 0.30) 34%,
+      rgba(0, 30, 136, 0.28) 48%,
+      rgba(0, 16, 85, 0.30) 64%,
+      rgba(2, 5, 12, 0.96) 84%,
+      #000000 100%
+    );
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+.dark #nd-sidebar,
+.dark #nd-subnav,
+.dark #nd-nav {
+  background-color: rgba(3, 9, 22, 0.58);
+  backdrop-filter: blur(14px);
+}
+
+html {
+  font-size: 112.5%;
+  scrollbar-gutter: stable;
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+html > body[data-scroll-locked] {
+  margin-right: 0px !important;
+  --removed-body-scroll-bar-size: 0px !important;
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-display);
+}
+
+.prose {
+  font-size: 1.06rem;
+  line-height: 1.78;
+}
+
+.prose h1,
+.prose h2,
+.prose h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.025em;
+}
+
+.prose table {
+  font-size: 0.96rem;
+}
+
+.prose blockquote {
+  border-inline-start-width: 2px;
+  border-inline-start-color: var(--color-fd-primary);
+  font-style: normal;
+}
