@@ -1,0 +1,64 @@
+---
+title: "The field day: five faults in one day"
+description: On 29 November five things went wrong at once. I found them all in the recordings, fixed four, and eleven days later the kart stopped for a person.
+icon: Bug
+---
+
+By the end of November the kart could drive from A to B, and I took it out for a full day of testing with obstacles and people. Five separate faults showed up, from the throttle to the stopping rules. I came home with 110 GB of recordings and found all five in the data.
+
+<Skills list="Root-cause analysis, Log analysis, Test design, ROS 2, Python, Autoware Universe, Field testing" />
+
+## The five faults
+
+I wrote a tool that reads every layer of a run back out of its recording, from the raw sensor data to the voltage at the motor. That let me follow each problem to the place it started, even when the symptom showed up somewhere else.
+
+<Story
+  title="1. It could barely get moving"
+  problem="The computer asked for speed and the kart crawled or stood still."
+  did="The throttle voltage was below what the motor needs to start turning. I replaced the conversion with one based on measurements and added a short push from rest."
+  result="On 10 December it pulled away from a standstill under its own control."
+/>
+
+<Story
+  title="2. The emergency stop kept firing"
+  problem="The software's own emergency stop fired and cancelled 24 times in one run."
+  did="A health message sent once a second was being held to a one-second deadline, so it kept slipping past it. I gave it and the messages like it three seconds. I also disconnected this stop from the kart for now, because the false alarms kept making it brake and surge. It goes back on before any faster run, and before any run without someone on the gamepad. The gamepad's own emergency stop still works."
+  result="It fired once at most in each recording on 10 December."
+/>
+
+<Story
+  title="3. It stood still for two and a half minutes"
+  problem="The path was clear and the kart would not move for 152 seconds."
+  did="A safety check I had added that morning was seeing the back of the kart itself as an obstacle. I took the check out and added a filter that removes the kart's own body from every scan."
+  result="It passed all 10 of its tests, and ran on the kart on 10 December."
+/>
+
+<Story
+  title="4. It lost confidence in its position"
+  problem="In two of the runs, the match between the LiDAR and the map was too weak for about 40% of the time."
+  did="I narrowed it down to particular spots on the plaza. The map was recorded with a quarter of the LiDAR's beams, which is my main suspect."
+  result="This one needs a new map, so I left it."
+/>
+
+<Story
+  title="5. It let go when people came close"
+  problem="The kart stopped for a person at a distance, then released the stop as they walked up to it."
+  did="I counted objects at every stage and found the planner was dropping them. Its stopping rules were still sized for a car, so I resized them for a kart."
+  result="On 10 December it stopped 1.5 m short of a person and held. Someone who stepped in closer still got a late, soft stop, so close range needs more work."
+/>
+
+## Proving the fixes
+
+I wrote ten fixes that evening, covering four of the five faults and a few smaller things I noticed on the way. The next day I realised I had only checked that the code would build, so I ran three of them through the real software. That turned up one more bug, in the throttle fix. Once I had corrected it, all three passed.
+
+The recordings kept being useful. One of them held the raw LiDAR data, so I could replay that run through each new version of the software. That is how I built and tested the object tracker in December.
+
+## Eleven days later
+
+On 10 December we went back out at night. The kart started from rest, the false emergency stops were down to one at most in a recording, and it stopped for people.
+
+<DeepClip stem="c9-stop" caption="10 December. The kart holds a stop for a person in its path. Boxes and text were drawn on afterwards, and faces are blurred." />
+
+## What it changed in how I work
+
+Since that day I run every fix through the real code before I call it finished. I also spent half a day looking at the tracker when the planner was the part dropping people, so now I check what goes into each stage and what comes out before I change anything. And I keep the recordings, because the ones from that day are still what I test new versions on.

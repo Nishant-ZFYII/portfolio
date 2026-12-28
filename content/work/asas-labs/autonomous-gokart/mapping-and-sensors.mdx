@@ -1,0 +1,111 @@
+---
+title: Sensors, communication and maps
+description: I got every sensor and controller on the kart talking to one computer, and tracked down the faults that gave no error message.
+icon: Radar
+---
+
+The kart has a 128-beam LiDAR, a GNSS and motion sensor, a depth camera, a microcontroller and a steering motor controller. They connect over Ethernet, USB, serial and CAN, and each one runs at its own speed. I got them working together on one computer. Most of the faults I hit were silent: the data kept arriving at the right rate, and it was wrong.
+
+<Skills list="LiDAR (Ouster OS-0-128), GNSS and IMU (Xsens), Depth camera (Orbbec), CAN bus, Serial, UDP networking, ROS 2, Time synchronisation, Linux, Python, C++, LIO-SAM, Point clouds, Lanelet2" />
+
+## Getting every device to talk
+
+<Diagram id="comms" />
+
+The kart can only combine these if it knows exactly when each measurement was taken. At first it did not. The motion sensor stamped its data with the year 1970 whenever it had no satellite fix, so its readings could not be matched to anything else. I moved the LiDAR, the motion sensor and the camera onto the computer's own clock. That adds a millisecond or two of jitter, and it works indoors and outdoors. The camera needed one more step: its pictures are stamped about 98 ms after they are taken, which is 10 cm at walking pace. I measured that delay so it can be taken out when LiDAR boxes are drawn on a picture.
+
+A LiDAR scan is not a single moment either. One sweep takes 50 milliseconds, and in a turn that smears a wall 30 metres away by about half a metre. I correct every point for how far the kart had rotated when it was measured, using the motion sensor inside the LiDAR, which reports 100 times a second. In a test on simulated scans, that removed 99.6% of the smear.
+
+## Three places the LiDAR was losing data
+
+The LiDAR sends about 2.6 million points a second. I found three separate bottlenecks between the sensor and the software that uses it.
+
+<Story
+  title="Autoware was getting a sixth of the scans"
+  problem="The scanner makes 20 scans a second. Autoware, the open-source software that drives the kart, was getting 3.5."
+  did="I timed every step of the ROS 2 node between them. One assignment, the one that puts the finished scan into its message, was taking 266 ms because Python was checking every byte. I passed the data in a form that can be copied in one go."
+  result="The same step takes 0.23 ms, and on the bench Autoware gets all 20 scans a second."
+/>
+
+<Story
+  title="One scan in six was missing from recordings"
+  problem="Without a recording running, the computer lost no network packets. With one running, it lost 3,391 in 30 seconds, and up to 15.8% of the scans were missing from the file."
+  did="The LiDAR driver could hold only 66 ms of data, and the recorder kept interrupting it for longer than that. Raising the limit in Linux changed nothing, because the size was fixed inside the driver. I patched the driver to hold 64 times as much, and kept the recorder off two of the twelve processor cores."
+  result="Dropped scans went down to 2.3%, recording at 10 scans a second."
+/>
+
+<Story
+  title="A 63 GB recording that looked perfect"
+  problem="At 20 scans a second, 43% of the scans never reached the file, and nothing reported it."
+  did="I measured the time between scans. Every gap was an exact multiple of 50 ms, so whole scans were being thrown away and the sensor itself was fine. The loss was the same from the first minute to the last, which ruled out the disk and overheating. I still have to find which layer drops them."
+  result="I record at 10 scans a second, where the loss is small. The LiDAR itself still runs at 20 when the kart drives."
+/>
+
+## Working out the steering over CAN
+
+The steering motor has its own controller, and the kart talks to it over a CAN bus. When I first connected an adapter the bus was silent at every speed I tried, and it turned out that the microcontroller had no power. Once it did, I listened to the traffic without sending anything and worked out which message was which: the heartbeat, the steering command and the controller's replies. A healthy bus carries about 155 messages a second.
+
+<Story
+  title="The steering motor ignored my commands"
+  problem="My messages were being acknowledged on the bus, and the motor did not move. It took seven attempts."
+  did="The controller switches its motor off unless it keeps hearing a heartbeat, and the one in the manufacturer's example did not work on this unit. I found the one that did. Then I measured my own program: it was meant to send 50 times a second and was managing 19, because each read from the adapter waited 50 ms for data that was not there."
+  result="With that wait gone the loop ran 453 times a second, and the motor followed: 15% power asked for, 14.6% delivered. The same mistake turned up later on the serial link, and by then I knew where to look."
+/>
+
+<Story
+  title="The steering died the night before a field day"
+  problem="On 28 November the brake and the throttle worked, and the steering did not respond at all."
+  did="I listened on the bus. In place of the usual 155 messages a second there were about 6,100, all from the motor controller, repeating itself because nobody was answering. The microcontroller had dropped off the bus. In the code I found how: after too many errors its CAN hardware disconnects itself, and the firmware started the recovery without ever switching it back on."
+  result="A restart brought the steering back that evening, in time for the field day. The permanent fix is three lines, and it still has to go onto the kart."
+/>
+
+## Faults that gave no error
+
+The first map I made drifted by more than six kilometres in a minute and a half. One driver setting had removed the timestamp from every LiDAR point, so nothing could correct for the kart's own motion, and nothing in the recording's size or message counts showed it. After that I checked what was inside the data, and found more of the same:
+
+- **A motion sensor sending perfect zeros.** It reported its orientation at full rate, while acceleration and rotation were all zero. It had never been set up to send them. I wrote the setting into the device once, and now check that it feels gravity before every recording.
+- **A depth camera that goes blind in sunlight.** It saved 714 images at the normal rate, every pixel zero. I moved the calibration indoors and added a check that refuses to record empty images.
+- **A speed reading that froze.** The motion sensor stopped sending speed, and my interface kept passing on the last value 50 times a second. The rate looked healthy. Now, after half a second without a new reading, it reports zero and raises a warning.
+- **A LiDAR at the wrong height.** The software had it 3.4 m up, a value left over from a Lexus. My tape measurement was half a metre off as well. I fitted a plane to the ground in the scans and got 1.411 m.
+- **A test that was wrong about the link.** My first test said that only 48% of commands reached the microcontroller. It was counting the wrong thing. I wrote a new one that follows each command there and back, and it found 99.97% of 15,000.
+
+I turned these into three tools. One checks the sensors before a run, one records, and one opens the finished file and looks at the values inside.
+
+## The Brooklyn Commons map
+
+This is the map the kart drives on. It covers the whole plaza, with the buildings and the trees around it, as 7.5 million measured points. While it drives, the kart compares each LiDAR scan with this map to work out where it is.
+
+<DeepClip stem="c4-map" caption="The Brooklyn Commons map, coloured by height. The arrows are the lanes the kart may drive in and their directions." />
+
+<MapLink />
+
+<Specs>
+  <Spec k="Points" v="7,497,016" />
+  <Spec k="Typical gap between points" v="about 4 cm" />
+  <Spec k="Lanes, each with a direction" v="4" />
+  <Spec k="Total length of the lanes" v="about 285 m" />
+</Specs>
+
+I started from a drive of the plaza recorded in April, before I joined, and a rough template of a map. The kart could not plan a route on it. I did three things:
+
+- **Cleaned it up.** I reworked the point cloud with LIO-SAM, an open-source mapping method, and took out the people the LiDAR had caught walking through. If they stay in the map, the kart tries to line up its scans with people who have long gone.
+- **Split the lanes.** The template had one long lane. I divided it into four, each with a direction, so the kart can be given a start and a goal and find a way between them.
+- **Put it in a browser.** I converted the map into a 3D view that runs in an ordinary web browser, with the lanes drawn on top.
+
+## A second map, at Hudson River Park
+
+In August I mapped a path of about a kilometre along the river at Hudson River Park from start to finish, from two drives. LIO-SAM worked out the sensor's path from the LiDAR, the motion sensor and satellite positioning. Its own map keeps only a sample of the points, so I used just the path and rebuilt the map from the raw scans. Then I removed anything a later scan could see through, which is how people and cars show up.
+
+<Diagram id="mapping" />
+
+<Result value="1,553 m → 3.7 m">
+between the end of the map and the satellite position there, first without satellite data in the map and then with it.
+</Result>
+
+Getting it to use the satellite data was the hard part. LIO-SAM took the first fix and quietly ignored every one after it, because its own estimate then looked too certain to need help. I found the threshold behind that and changed it.
+
+<DeepClip stem="c4-mapping" caption="The Hudson River Park map, made from the kart's sensors. 34 million points." />
+
+## What I would do next
+
+I would put the CAN fix on the kart, then find where the scans go missing when I record at full speed. After that I would record the plaza again with all 128 beams and tie the map to satellite coordinates. The present map was recorded with 32 beams, and somebody still has to tell the kart where it is when it starts up.

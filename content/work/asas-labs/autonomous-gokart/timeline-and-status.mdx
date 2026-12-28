@@ -1,0 +1,59 @@
+---
+title: Timeline and skills
+description: The project date by date, and the skills and tools behind it.
+icon: ListChecks
+---
+
+If you are short on time, read this page. In five months I took an electric go-kart that only moved with a person at the wheel and got it to drive itself across a plaza and stop for people. I worked on the electronics, the maps, the self-driving software and the testing.
+
+## Project timeline
+
+<Milestones>
+  <Milestone date="30 Jul" title="First drive from a gamepad" big>With firmware I had written that month. Until then the kart needed a driver at the wheel.</Milestone>
+  <Milestone date="14 Aug" title="Every sensor recording data I could trust">With my own tools for checking, recording and verifying.</Milestone>
+  <Milestone date="19 Aug" title="The localization bug found">Rejected scans went from 89% to none on the same recorded drive.</Milestone>
+  <Milestone date="20 Aug" title="Hudson River Park map finished">34 million points, with moving objects removed.</Milestone>
+  <Milestone date="28 Aug" title="Autoware connected to the kart">My interface replaced the placeholder that used to sit between them.</Milestone>
+  <Milestone date="15 Sep" title="The kart knows where it is, live">50 position updates a second, on the kart.</Milestone>
+  <Milestone date="1 Oct" title="Steering, brake and throttle under computer control">Tested with the wheels off the ground.</Milestone>
+  <Milestone date="2 Oct" title="First autonomous drive, 58 m from A to B" big>Nobody in the seat and nobody touching the controls.</Milestone>
+  <Milestone date="27 Oct" title="A to B with obstacle detection, 63.6 m" big>It picked up a chair 8.5 m ahead.</Milestone>
+  <Milestone date="29 Nov" title="Field day">Five faults in one day, all found in the recordings.</Milestone>
+  <Milestone date="8 Dec" title="My own object tracker, and a calibrated camera">The tracker was tested by replaying a run from the field day, and the camera was calibrated in the lab.</Milestone>
+  <Milestone date="10 Dec" title="It stopped for a person" big>1.5 m short, at walking pace, at night.</Milestone>
+  <Milestone date="15 Dec" title="Documentation published">38 pages, so that somebody else can run the kart.</Milestone>
+</Milestones>
+
+## What I did, by skill
+
+<Story
+  title="Embedded and electronics"
+  problem="The computer had no way to steer, brake or accelerate the kart."
+  did="I wrote the firmware for an ESP32 in embedded C, designed the serial link to it, set up the steering motor controller over CAN, and traced the wiring faults with a meter."
+  result="The computer controls the steering, the brake and the throttle."
+/>
+
+<Story
+  title="Robotics software"
+  problem="Autoware is written for full-size cars, and I had one embedded computer to run it on."
+  did="I set up Autoware and ROS 2 on a Jetson AGX Orin, got LiDAR localization working, drew the lanes, and wrote the interface to the kart in Python. I measured the kart and replaced the car's dimensions and steering limits with its own."
+  result="The kart drove 58 m from A to B on 2 October, and 63.6 m with obstacle detection on 27 October."
+/>
+
+<Story
+  title="Perception and mapping"
+  problem="There was no obstacle detection, and only a rough template of a map."
+  did="I put together the object detection, wrote the tracker, calibrated the camera to the LiDAR, and worked on two maps with LIO-SAM."
+  result="The kart finds what is in its way, and on 10 December it stopped for people. It also has a clean map to drive on."
+/>
+
+<Story
+  title="Testing and finding faults"
+  problem="Many faults gave no error message, so I had to find them in the data."
+  did="I wrote tools that record and check each run, replayed field recordings through new code before going back outside, and planned each field day in writing."
+  result="I traced the faults from the November field day in its recordings and fixed four of the five."
+/>
+
+## More detail
+
+The engineering record is public. It covers how to bring the kart up, how to run it, what changed and the known issues: [read the documentation](https://autoware-buggy.pages.dev/docs/operations/bring-up-and-checks).

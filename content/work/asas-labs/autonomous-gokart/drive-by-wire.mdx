@@ -1,0 +1,77 @@
+---
+title: Electronics and drive-by-wire
+description: I wrote the firmware and the control software that let a computer steer, brake and accelerate the kart.
+icon: Cpu
+---
+
+When I joined, the only way to move this kart was to sit in it and drive. I made it drivable from a gamepad first, and then from its own computer. That meant writing the microcontroller firmware, the link between the two, and the rules for who is in charge at any moment.
+
+<Skills list="Embedded C, ESP32, ESP-IDF, FreeRTOS, CAN bus, Serial protocol design, Motor control, ROS 2, Python, Bench testing" />
+
+## Driving it from a gamepad
+
+The first thing I wanted was to move the kart without anyone at the wheel. I wrote the firmware for an ESP32 microcontroller from scratch, in C on ESP-IDF. It reads a gamepad over Bluetooth, drives the steering motor controller over CAN, and sets the throttle voltage through a DAC.
+
+The front wheels followed the stick on the bench on 29 July. The next night we took it outside, with a rider in the seat and the kart driven from the gamepad.
+
+<ClipRow mixed>
+  <DeepClip stem="c2-bench" caption="29 July, in the lab. The stick moves and the front wheels follow." />
+  <DeepClip stem="c2-night" ratio="9 / 16" caption="30 July, first drive outside, on the gamepad." />
+</ClipRow>
+
+## Letting the computer take over
+
+Autoware, the open-source self-driving software the kart runs, was already installed. The part that should have passed its commands to the motors was a placeholder that did nothing. I wrote the real one.
+
+It has two halves. On the kart's computer, a ROS 2 node turns Autoware's steering angle, speed and acceleration into setpoints and sends them over serial 50 times a second. On the ESP32, two FreeRTOS tasks take it from there: one checks each command, and one decides who is driving and moves the steering, the brake and the throttle.
+
+<Diagram id="esp32" />
+
+Two design decisions mattered most:
+
+- **The steering loop runs on the ESP32.** The computer sends an angle, and the firmware closes the loop on the steering sensor every 20 ms. If the computer stalls, the end stops and the timeouts still work.
+- **The messages are plain text with a checksum.** They share a wire with the ESP32's own log output, so the parser has to find a command in the middle of other text and throw away a damaged one.
+
+The steering motor hardly turns below about half power and then breaks loose all at once: 2 degrees at 45%, 41 degrees at 60%. A plain proportional controller stalled there. I added a feed-forward term that goes straight to 42% power, just short of that point, and let a PI loop do the rest.
+
+<Result value="99.97%">
+of 15,000 test commands reached the microcontroller, with the link idle and under load.
+</Result>
+
+By 1 October the computer had control of all three. With the wheels off the ground, steering, brake and throttle passed every test. The next morning the kart drove itself.
+
+## Making sure a person can always take over
+
+The person with the gamepad always comes first, and that rule lives in the firmware, where a crash on the computer cannot reach it.
+
+- **To hand over,** someone has to ask for autonomous mode, ten good commands have to arrive, and the gamepad has to be connected with nobody touching the sticks.
+- **To take back,** moving the steering stick is enough. One button is an emergency stop, which cuts the throttle, puts the brake on, and stays on until someone clears it.
+- **If Autoware goes silent,** the kart brakes by itself. After half a second without a command, my interface cuts the throttle and puts the brake on lightly.
+- **If the link to the ESP32 is lost,** the brake was designed to come on by itself. In my first design the brake actuator stayed out, holding the brake on, and only pulled in while someone held a button on the gamepad. Let go of the button or lose the cable, and the kart braked. I changed that later to make testing easier. Now the throttle and brake go back to the gamepad, where the emergency stop puts the brake fully on. Steering power is off about half a second after the last command. Just before that the steering pushes harder for a moment, which I still have to fix.
+
+## Three problems I solved on the way
+
+<Story
+  title="A steering sensor that read zero over half its range"
+  problem="The kart could not tell where its wheels pointed for half of their travel, straight ahead included."
+  did="I checked the wiring with a meter and found two wires of its voltage divider swapped, which put up to 4.1 V into a pin rated for 3.6 V. I rewired it, set the end stops in raw sensor counts, and made a failed reading cut the steering instead of passing for zero degrees."
+  result="The sensor now reads over the full steering range, about 155° from end to end at the steering shaft."
+/>
+
+<Story
+  title="Autonomous mode dropped out after a few seconds"
+  problem="On the bench, the kart left autonomous mode after 3.8 seconds, saying the gamepad had disconnected."
+  did="My FreeRTOS task for the computer's commands was sharing a core with the Bluetooth stack and starving it, so the gamepad really was dropping off. I pinned the task to the other core, which got it to 18 seconds. Then I changed the firmware to judge the gamepad by its Bluetooth link alone, because a gamepad nobody is touching sends nothing."
+  result="It held for the full 68-second test."
+/>
+
+<Story
+  title="A throttle setting nobody had measured"
+  problem="The kart sometimes stalled because the throttle voltage was too low to turn the motor. The conversion from speed to voltage came from a comment in the code."
+  did="I replaced it with a line through two speeds measured on recorded drives, volts = 1.13 + speed / 4.3, and added a short push to get the kart rolling from rest."
+  result="The new code passed all 18 of its tests, and on 10 December the kart pulled away from a standstill with it."
+/>
+
+## What I would do next
+
+I would add a physical kill switch that cuts motor power without going through any software. After that I would fix the brake, which now and then takes about a second to respond.

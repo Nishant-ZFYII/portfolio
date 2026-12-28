@@ -1,0 +1,14 @@
+node_modules/
+.next/
+.source/
+out/
+.DS_Store
+*.tsbuildinfo
+next-env.d.ts
+
+# local only: film tools, source footage, older versions
+tools/
+retired/
+.github/
+.vercel
+.env*
