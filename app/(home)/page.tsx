@@ -113,6 +113,10 @@ export default function HomePage() {
                   ))}
                 </ol>
                 <div className="hm-two">
+                  <a className="hm-btn" href={siteConfig.resume} target="_blank" rel="noreferrer">
+                    Résumé (PDF)
+                    <ArrowUpRight size={18} />
+                  </a>
                   <Link className="hm-btn" href="/work/timeline">
                     Full timeline
                     <ArrowRight size={18} />

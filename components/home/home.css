@@ -11,7 +11,7 @@
 .gk .hm-pill:hover { border-color: var(--gk-lime); }
 .gk .hm-pill[data-fill] { border-color: var(--gk-lime); background: var(--gk-lime); color: #07090b; }
 .gk .hm-menu-only, .gk .hm-menu-btn { display: none; }
-@media (max-width: 860px) {
+@media (max-width: 1000px) {
   .gk .hm-pill:not([data-fill]) { display: none; }
   .gk .hm-bar-go { margin-left: auto; align-items: center; }
   .gk .hm-menu-btn { display: inline-flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; margin-right: -0.6rem; }
