@@ -66,8 +66,8 @@ export default function PapersPage() {
                 <dd>Captured in one pass</dd>
               </div>
               <div>
-                <dt>56.4 M</dt>
-                <dd>Gaussians, in 19 sections</dd>
+                <dt>19</dt>
+                <dd>Sections, joined into one 3D scene</dd>
               </div>
               <div>
                 <dt>47</dt>

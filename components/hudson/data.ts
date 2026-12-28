@@ -16,7 +16,7 @@ export const DOCS = 'https://asas-labs.github.io/Gaussian-Splatting/';
 export const HERO_STATS = [
   { value: '0.7 miles', label: 'Of river path, covered in one pass by the go-kart', date: 'Recorded 14 Aug 2026' },
   { value: '72.7 M', label: 'LiDAR points, each one coloured from the camera', date: 'Coloured map · 8 Dec 2026' },
-  { value: '56.4 M', label: 'Splats in the final photo-like model', date: 'Version R5 · 14 Dec 2026' },
+  { value: '56.4 M', label: 'Tiny colored 3D points that make up the photorealistic model', date: 'Version R5 · 14 Dec 2026' },
   { value: '12 ft', label: 'From GPS at the end of the path. Without my fix, the map ended 5,095 feet away', date: 'LiDAR map · 19 Aug 2026' },
 ];
 

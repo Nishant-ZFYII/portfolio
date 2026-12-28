@@ -2,22 +2,23 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowDown, ArrowRight, ArrowUpRight } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUpRight, Menu, X } from 'lucide-react';
 import type { Project, Skill } from './data';
 
 /** Sticky bar: the name, the parts of the site, and the two ways to reach him. `at` is '/' on every page but the first. */
 export function HomeBar({ mail, linkedin, at = '' }: { mail: string; linkedin: string; at?: string }) {
+  const [open, setOpen] = useState(false);
   const links = [
     ['#work', 'Work'],
     ['#skills', 'Skills'],
     ['#about', 'About'],
   ];
   return (
-    <header className="gk-bar hm-bar">
+    <header className="gk-bar hm-bar" onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}>
       <a href={at || '#top'} className="hm-bar-name">
         Nishant Pushparaju
       </a>
-      <nav aria-label="Site">
+      <nav id="hm-menu" aria-label="Site" data-open={open || undefined} onClick={(e) => (e.target as Element).closest('a') && setOpen(false)}>
         {links.map(([h, t]) => (
           <a key={h} href={at + h}>
             {t}
@@ -25,6 +26,9 @@ export function HomeBar({ mail, linkedin, at = '' }: { mail: string; linkedin: s
         ))}
         <Link href="/work/papers">Papers</Link>
         <Link href="/work/timeline">Timeline</Link>
+        <a className="hm-menu-only" href={linkedin} target="_blank" rel="noreferrer">
+          LinkedIn
+        </a>
       </nav>
       <div className="hm-bar-go">
         <a className="hm-pill" href={linkedin} target="_blank" rel="noreferrer">
@@ -34,6 +38,9 @@ export function HomeBar({ mail, linkedin, at = '' }: { mail: string; linkedin: s
         <a className="hm-pill" data-fill="" href={mail}>
           Email
         </a>
+        <button type="button" className="hm-menu-btn" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} aria-controls="hm-menu" onClick={() => setOpen(!open)}>
+          {open ? <X size={20} /> : <Menu size={20} />}
+        </button>
       </div>
     </header>
   );
